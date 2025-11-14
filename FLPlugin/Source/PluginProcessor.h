@@ -44,30 +44,42 @@ private:
     juce::AudioProcessorValueTreeState parameters;
 
     // Parameter IDs
-    static constexpr const char *BASS_PITCH_ID = "bassPitch";
-    static constexpr const char *BASS_DECAY_ID = "bassDecay";
-    static constexpr const char *BASS_DISTORTION_ID = "bassDistortion";
-    static constexpr const char *COWBELL_PITCH_ID = "cowbellPitch";
-    static constexpr const char *COWBELL_MIX_ID = "cowbellMix";
-    static constexpr const char *NOISE_AMOUNT_ID = "noiseAmount";
-    static constexpr const char *HIHAT_DECAY_ID = "hihatDecay";
+    static constexpr const char *SUB_LEVEL_ID = "subLevel";
+    static constexpr const char *TONE_DETUNE_ID = "toneDetune";
+    static constexpr const char *ATTACK_ID = "attack";
+    static constexpr const char *DECAY_ID = "decay";
+    static constexpr const char *SUSTAIN_ID = "sustain";
+    static constexpr const char *RELEASE_ID = "release";
+    static constexpr const char *DISTORTION_ID = "distortion";
+    static constexpr const char *FILTER_CUTOFF_ID = "filterCutoff";
     static constexpr const char *OUTPUT_GAIN_ID = "outputGain";
 
-    // DSP - Oscillators
-    juce::dsp::Oscillator<float> bassOscillator;
-    juce::dsp::Oscillator<float> cowbellOsc1;
-    juce::dsp::Oscillator<float> cowbellOsc2;
-
-    // Filters and effects
-    juce::dsp::StateVariableTPTFilter<float> bassFilter;
-    juce::dsp::StateVariableTPTFilter<float> hihatFilter;
+    // Filters and effects (shared)
+    juce::dsp::StateVariableTPTFilter<float> lowpassFilter;
     juce::dsp::WaveShaper<float> distortion;
     juce::dsp::Gain<float> outputGain;
 
-    // Envelopes
-    float bassEnvelope = 0.0f;
-    float cowbellEnvelope = 0.0f;
-    float hihatEnvelope = 0.0f;
+    // Voice state
+    struct Voice
+    {
+        bool isActive = false;
+        int midiNote = 0;
+        float envelope = 0.0f;
+        float filterEnv = 0.0f;
+        float velocity = 1.0f;
+        
+        // Each voice has its own oscillator phases
+        float mainPhase = 0.0f;
+        float subPhase = 0.0f;
+        float detunePhase = 0.0f;
+        
+        // ADSR state
+        enum class EnvelopeStage { Attack, Decay, Sustain, Release, Off };
+        EnvelopeStage stage = EnvelopeStage::Off;
+    };
+
+    static constexpr int maxVoices = 8;
+    Voice voices[maxVoices];
 
     // Sample rate
     double currentSampleRate = 44100.0;
@@ -76,10 +88,10 @@ private:
     juce::Random random;
 
     // Helper functions
-    float generateNoise();
-    void processBass(juce::AudioBuffer<float> &buffer);
-    void processCowbell(juce::AudioBuffer<float> &buffer);
-    void processHihat(juce::AudioBuffer<float> &buffer);
+    float midiNoteToFrequency(int midiNote);
+    void handleMidiMessage(const juce::MidiMessage &message);
+    int findFreeVoice();
+    void updateEnvelope(Voice& voice, float attack, float decay, float sustain, float release);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(FLPluginAudioProcessor)
 };

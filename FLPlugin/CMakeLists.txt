@@ -7,12 +7,14 @@ add_subdirectory(JUCE)
 
 # Plugin target
 juce_add_plugin(FLPlugin
-    COMPANY_NAME "YourCompany"
+    COMPANY_NAME "Shahrvand"
     PLUGIN_MANUFACTURER_CODE Manu
     PLUGIN_CODE Phnk
     FORMATS VST3 Standalone
     PRODUCT_NAME "PhonkGenerator"
-    VST3_CATEGORIES Fx Synth
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    VST3_CATEGORIES Instrument Synth
     COPY_PLUGIN_AFTER_BUILD TRUE
 )
 

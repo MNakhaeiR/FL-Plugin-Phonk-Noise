@@ -4,35 +4,28 @@
 FLPluginAudioProcessorEditor::FLPluginAudioProcessorEditor(FLPluginAudioProcessor &p)
     : AudioProcessorEditor(&p), audioProcessor(p)
 {
-    // Setup 808 Bass controls
-    setupSlider(bassPitchSlider, bassPitchLabel, "808 Pitch");
-    setupSlider(bassDecaySlider, bassDecayLabel, "Bass Decay");
-    setupSlider(bassDistortionSlider, bassDistortionLabel, "Distortion");
+    // Setup Synth controls
+    setupSlider(subLevelSlider, subLevelLabel, "Sub Bass");
+    setupSlider(detuneSlider, detuneLabel, "Detune");
+    setupSlider(attackSlider, attackLabel, "Attack");
+    setupSlider(decaySlider, decayLabel, "Decay");
+    setupSlider(sustainSlider, sustainLabel, "Sustain");
+    setupSlider(releaseSlider, releaseLabel, "Release");
+    setupSlider(distortionSlider, distortionLabel, "Distortion");
+    setupSlider(filterSlider, filterLabel, "Filter");
+    setupSlider(outputGainSlider, outputGainLabel, "Output");
 
-    bassPitchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "bassPitch", bassPitchSlider);
-    bassDecayAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "bassDecay", bassDecaySlider);
-    bassDistortionAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "bassDistortion", bassDistortionSlider);
-
-    // Setup Cowbell controls
-    setupSlider(cowbellPitchSlider, cowbellPitchLabel, "Cowbell Pitch");
-    setupSlider(cowbellMixSlider, cowbellMixLabel, "Cowbell Mix");
-
-    cowbellPitchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "cowbellPitch", cowbellPitchSlider);
-    cowbellMixAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "cowbellMix", cowbellMixSlider);
-
-    // Setup Noise/Hi-hat controls
-    setupSlider(noiseAmountSlider, noiseAmountLabel, "Noise Amount");
-    setupSlider(hihatDecaySlider, hihatDecayLabel, "Hi-Hat Decay");
-
-    noiseAmountAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "noiseAmount", noiseAmountSlider);
-    hihatDecayAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "hihatDecay", hihatDecaySlider);
-
-    // Setup Output Gain
-    setupSlider(outputGainSlider, outputGainLabel, "Output Gain");
-
+    subLevelAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "subLevel", subLevelSlider);
+    detuneAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "toneDetune", detuneSlider);
+    attackAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "attack", attackSlider);
+    decayAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "decay", decaySlider);
+    sustainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "sustain", sustainSlider);
+    releaseAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "release", releaseSlider);
+    distortionAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "distortion", distortionSlider);
+    filterAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "filterCutoff", filterSlider);
     outputGainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.getValueTreeState(), "outputGain", outputGainSlider);
 
-    setSize(700, 450);
+    setSize(750, 400);
 }
 
 void FLPluginAudioProcessorEditor::setupSlider(juce::Slider &slider, juce::Label &label, const juce::String &labelText)
@@ -59,51 +52,47 @@ void FLPluginAudioProcessorEditor::paint(juce::Graphics &g)
     // Title with style
     g.setColour(juce::Colour(0xffff00ff)); // Purple
     g.setFont(juce::Font("Arial", 32.0f, juce::Font::bold));
-    g.drawFittedText("PHONK GENERATOR", getLocalBounds().removeFromTop(70),
+    g.drawFittedText("PHONK SYNTH", getLocalBounds().removeFromTop(60),
                      juce::Justification::centred, 1);
 
     // Section labels
-    g.setFont(16.0f);
+    g.setFont(14.0f);
     g.setColour(juce::Colours::cyan);
-    g.drawText("808 BASS", 20, 80, 200, 20, juce::Justification::left);
-    g.drawText("COWBELL", 240, 80, 200, 20, juce::Justification::left);
-    g.drawText("HI-HAT/NOISE", 460, 80, 200, 20, juce::Justification::left);
-
-    // Dividers
-    g.setColour(juce::Colour(0xff333333));
-    g.drawLine(230, 100, 230, 350, 2.0f);
-    g.drawLine(450, 100, 450, 350, 2.0f);
+    g.drawText("OSCILLATOR", 20, 70, 150, 20, juce::Justification::left);
+    g.drawText("ENVELOPE", 270, 70, 150, 20, juce::Justification::left);
+    g.drawText("FILTER & FX", 520, 70, 150, 20, juce::Justification::left);
 }
 
 void FLPluginAudioProcessorEditor::resized()
 {
     auto area = getLocalBounds().reduced(20);
-    area.removeFromTop(100); // Space for title and labels
+    area.removeFromTop(95); // Space for title and labels
 
-    int knobSize = 100;
+    int knobSize = 80;
     int spacing = 10;
 
-    // 808 Bass section
-    auto bassArea = area.removeFromLeft(200);
-    bassPitchSlider.setBounds(bassArea.removeFromTop(knobSize + 40).reduced(spacing));
-    bassDecaySlider.setBounds(bassArea.removeFromTop(knobSize + 40).reduced(spacing));
-    bassDistortionSlider.setBounds(bassArea.removeFromTop(knobSize + 40).reduced(spacing));
+    // Oscillator section (left)
+    auto oscArea = area.removeFromLeft(240);
+    auto oscRow1 = oscArea.removeFromTop(knobSize + 35);
+    subLevelSlider.setBounds(oscRow1.removeFromLeft(115).reduced(spacing));
+    detuneSlider.setBounds(oscRow1.reduced(spacing));
 
-    area.removeFromLeft(20); // Spacing
+    // Envelope section (middle)
+    auto envArea = area.removeFromLeft(240);
+    auto envRow1 = envArea.removeFromTop(knobSize + 35);
+    attackSlider.setBounds(envRow1.removeFromLeft(115).reduced(spacing));
+    decaySlider.setBounds(envRow1.reduced(spacing));
+    
+    auto envRow2 = envArea.removeFromTop(knobSize + 35);
+    sustainSlider.setBounds(envRow2.removeFromLeft(115).reduced(spacing));
+    releaseSlider.setBounds(envRow2.reduced(spacing));
 
-    // Cowbell section
-    auto cowbellArea = area.removeFromLeft(200);
-    cowbellPitchSlider.setBounds(cowbellArea.removeFromTop(knobSize + 40).reduced(spacing));
-    cowbellMixSlider.setBounds(cowbellArea.removeFromTop(knobSize + 40).reduced(spacing));
-
-    area.removeFromLeft(20); // Spacing
-
-    // Hi-hat/Noise section
-    auto hihatArea = area.removeFromLeft(200);
-    noiseAmountSlider.setBounds(hihatArea.removeFromTop(knobSize + 40).reduced(spacing));
-    hihatDecaySlider.setBounds(hihatArea.removeFromTop(knobSize + 40).reduced(spacing));
-
-    // Output Gain at bottom
-    auto bottomArea = getLocalBounds().removeFromBottom(80).reduced(20);
-    outputGainSlider.setBounds(bottomArea.withSizeKeepingCentre(120, 60));
+    // Filter & FX section (right)
+    auto fxArea = area.removeFromLeft(240);
+    auto fxRow1 = fxArea.removeFromTop(knobSize + 35);
+    distortionSlider.setBounds(fxRow1.removeFromLeft(115).reduced(spacing));
+    filterSlider.setBounds(fxRow1.reduced(spacing));
+    
+    auto fxRow2 = fxArea.removeFromTop(knobSize + 35);
+    outputGainSlider.setBounds(fxRow2.removeFromLeft(115).reduced(spacing));
 }
